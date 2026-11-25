@@ -28,8 +28,9 @@ Numbers come from the database, so there are no gaps.
 1. **Database** (Supabase SQL editor), in this order:
    1. `db/migrations/0001_staff_role.sql`
    2. `db/migrations/0002_pos_schema.sql`
-   3. the website repo's `supabase/migrations/20261110010000_store_only_products.sql`
-   4. `db/first_owner.sql` (follow the steps written inside it)
+   3. `db/migrations/0003_staff_logins.sql` (staff logins made by the database - "Add staff" needs it)
+   4. the website repo's `supabase/migrations/20261110010000_store_only_products.sql`
+   5. `db/first_owner.sql` (follow the steps written inside it)
 2. **Business details** – Vault 26 admin → Invoice template. The shop address and phone are filled in by `0002`; add the **GSTIN** there before giving GST bills.
 3. **App**
    ```bash
