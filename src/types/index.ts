@@ -284,6 +284,8 @@ export interface CommerceSettings {
   // A colour x size row at or below this many pieces counts as low stock
   // (the same number the Vault 26 admin uses: settings key low_stock_threshold).
   lowStockThreshold: number;
+  // A customer who has spent more than this in total is a VIP (Settings -> Customers).
+  vipSpendThreshold: number;
   printer: {
     name: string;
     status: 'ONLINE' | 'OFFLINE';

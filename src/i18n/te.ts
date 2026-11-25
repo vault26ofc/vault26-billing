@@ -489,4 +489,21 @@ export const te: Record<string, string> = {
   '{n} items will be removed. Nothing has been charged yet.': '{n} ఐటమ్స్ తీసివేస్తారు. ఇంకా డబ్బు ఏమీ తీసుకోలేదు.',
   '{n} need restock': '{n} ప్రొడక్ట్స్‌కి స్టాక్ తేవాలి',
   '{n} of 15 letters - not complete yet': '15లో {n} అక్షరాలు - ఇంకా పూర్తి కాలేదు',
+
+  // VIP setting in Settings, month or custom dates on Check sales and the GST report.
+  'A customer whose bills add up to more than this is shown as VIP.': 'బిల్స్ మొత్తం దీనికంటే ఎక్కువ ఉన్న కస్టమర్ VIP గా చూపిస్తారు.',
+  'Below that: "Bought before" after their first bill, "New" before it.': 'దానికంటే తక్కువ: మొదటి బిల్ తర్వాత "ఇంతకు ముందు కొన్నారు", అంతకు ముందు "కొత్త".',
+  'Custom dates': 'కావాల్సిన తేదీలు',
+  'From': 'నుంచి',
+  'Next': 'తర్వాత',
+  'Pages': 'పేజీలు',
+  'Pick a colour from the screen': 'స్క్రీన్ నుంచి కలర్ ఎంచుకో',
+  'Pick a month': 'నెల ఎంచుకో',
+  'Previous': 'ముందు',
+  'Report for': 'రిపోర్ట్',
+  'Spent over {amount}': '{amount} కంటే ఎక్కువ ఖర్చు చేశారు',
+  'The amount must be 0 or more.': 'మొత్తం 0 లేదా అంతకంటే ఎక్కువ ఉండాలి.',
+  'To': 'వరకు',
+  'VIP after spending (₹)': 'ఇంత ఖర్చు చేశాక VIP (₹)',
+  '{a}–{b} of {n}': '{n} లో {a}–{b}',
 };

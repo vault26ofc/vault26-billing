@@ -707,6 +707,7 @@ export async function fetchSettings(): Promise<CommerceSettings> {
     shippingFlatRate: pos?.shipping_flat_rate || 0,
     freeShippingThreshold: pos?.free_shipping_threshold || 0,
     lowStockThreshold: Number.isFinite(lowStock) && lowStock >= 0 ? lowStock : 5,
+    vipSpendThreshold: Number(pos?.vip_spend_threshold ?? 40000),
     printer: {
       name: pos?.printer_name || '',
       status: pos?.last_test_print ? 'ONLINE' : 'OFFLINE',
@@ -727,6 +728,7 @@ export async function saveSettings(updates: {
   invoicePrefix?: string;
   printerName?: string;
   printerConnection?: 'WIFI' | 'USB' | 'ETHERNET';
+  vipSpendThreshold?: number;
 }): Promise<void> {
   const { data: existing } = await supabase.from('pos_settings').select('id').limit(1).maybeSingle();
   const payload: Record<string, unknown> = {
@@ -740,6 +742,7 @@ export async function saveSettings(updates: {
     invoice_prefix: updates.invoicePrefix,
     printer_name: updates.printerName,
     printer_connection: updates.printerConnection,
+    vip_spend_threshold: updates.vipSpendThreshold,
   };
   Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
 
