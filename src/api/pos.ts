@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabaseClient';
 import { fetchAllRows } from './fetchAll';
 import {
@@ -254,46 +253,20 @@ export async function createStaffAccount(input: {
   password: string;
   role: 'OWNER' | 'MANAGER' | 'BILLING' | 'FULFILLMENT';
   permissions: string[];
-  dbRole: 'admin' | 'staff';
 }): Promise<StaffMember> {
-  // A brand-new login must never be created on the app's main client — that
-  // would replace the admin's own active session with the new user's session.
-  // A throwaway client (same project, publishable key only) creates the auth
-  // account in isolation; the admin's session (on `supabase`) is untouched.
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-  const provisioning = createClient(supabaseUrl, supabaseKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
+  // One database call makes the login (already confirmed), its access role
+  // and the staff row together - see db/migrations/0003_staff_logins.sql.
+  // supabase.auth.signUp cannot be used: Supabase rejects sign-ups to the
+  // made-up login domain (pos.vault26.co.in) as an invalid email address.
+  const { data, error } = await supabase.rpc('pos_create_staff_login', {
+    p_login: input.email,
+    p_password: input.password,
+    p_display_name: input.displayName,
+    p_role: input.role,
+    p_permissions: input.permissions,
   });
-
-  const { data: signUpData, error: signUpError } = await provisioning.auth.signUp({
-    email: input.email,
-    password: input.password,
-  });
-  if (signUpError) throw new Error(signUpError.message);
-  if (!signUpData.user) throw new Error('Account creation did not return a user.');
-
-  const newUserId = signUpData.user.id;
-
-  const { error: roleError } = await supabase
-    .from('user_roles')
-    .insert({ user_id: newUserId, role: input.dbRole });
-  if (roleError) throw new Error(roleError.message);
-
-  const { data: staffRow, error: staffError } = await supabase
-    .from('pos_staff')
-    .insert({
-      user_id: newUserId,
-      display_name: input.displayName,
-      role: input.role,
-      permissions: input.permissions,
-      is_active: true,
-    })
-    .select('*')
-    .single();
-  if (staffError) throw new Error(staffError.message);
-
-  return mapStaff(staffRow as DbPosStaff);
+  if (error) throw new Error(error.message);
+  return mapStaff(data as DbPosStaff);
 }
 
 export async function updateStaffPermissions(

@@ -16,7 +16,6 @@ import {
 } from '../types';
 import * as posApi from '../api/pos';
 import { getCurrentStaff } from '../api/auth';
-import { dbRoleForStaffRole } from '../constants/permissions';
 import { supabase } from '../lib/supabaseClient';
 import { toIstDateTime } from '../utils/formatters';
 import { tr } from '../i18n';
@@ -431,10 +430,7 @@ export const store = {
     role: 'OWNER' | 'MANAGER' | 'BILLING' | 'FULFILLMENT';
     permissions: string[];
   }): Promise<StaffMember> => {
-    const newStaff = await posApi.createStaffAccount({
-      ...input,
-      dbRole: dbRoleForStaffRole(input.role),
-    });
+    const newStaff = await posApi.createStaffAccount(input);
 
     const staff = await posApi.fetchStaff();
     saveState({ ...currentState, staff });

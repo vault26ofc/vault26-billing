@@ -45,9 +45,6 @@ export const DEFAULT_PERMISSIONS_BY_ROLE: Record<DbStaffRole, PermissionKey[]> =
   FULFILLMENT: ['DASHBOARD', 'BILLS'],
 };
 
-// user_roles is the database access gate. 'staff' can use the billing app
-// only; OWNER/MANAGER get 'admin' (they can also open the Vault 26 website
-// admin, and only admins can create or change staff logins).
-export function dbRoleForStaffRole(role: DbStaffRole): 'admin' | 'staff' {
-  return role === 'OWNER' || role === 'MANAGER' ? 'admin' : 'staff';
-}
+// Database access (user_roles) is given by the database when a login is
+// made: OWNER/MANAGER -> 'admin' (they can also open the Vault 26 website
+// admin), cashier/packing -> 'staff' (db/migrations/0003_staff_logins.sql).

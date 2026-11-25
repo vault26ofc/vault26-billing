@@ -155,7 +155,7 @@ export const SettingsPage: React.FC = () => {
       const msg = err instanceof Error ? err.message : '';
       store.addToast(
         t('Login not created'),
-        /already registered|already exists/i.test(msg) ? t('This username is already taken.') : msg,
+        /already registered|already exists|already taken/i.test(msg) ? t('This username is already taken.') : msg,
         'error'
       );
     } finally {
