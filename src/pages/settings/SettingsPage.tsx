@@ -10,6 +10,7 @@ import { Printer, Save, Plus, Eye, EyeOff, ExternalLink, AlertTriangle } from 'l
 import { ALL_PERMISSIONS, DEFAULT_PERMISSIONS_BY_ROLE, PERMISSION_LABELS, PermissionKey, DbStaffRole } from '../../constants/permissions';
 import { printThermalReceipt } from '../../utils/receiptPrinter';
 import { EditInvoicePanel } from './EditInvoicePanel';
+import { UpiSettings } from './UpiSettings';
 import { formatDateTime, toIstDateTime } from '../../utils/formatters';
 import { useT } from '../../i18n';
 import { WEBSITE_ADMIN_INVOICE_URL } from '../../constants/website';
@@ -17,7 +18,7 @@ import { loginEmail } from '../../api/auth';
 import { roleWord } from '../../utils/roleWord';
 import { StaffMember } from '../../types';
 
-type Tab = 'SHOP' | 'TAX' | 'PRINTER' | 'CUSTOMERS' | 'STAFF' | 'EDIT_BILL';
+type Tab = 'SHOP' | 'TAX' | 'UPI' | 'PRINTER' | 'CUSTOMERS' | 'STAFF' | 'EDIT_BILL';
 
 // A username is what staff type to sign in: letters, numbers, dot, dash, underscore.
 const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
@@ -26,7 +27,8 @@ export const SettingsPage: React.FC = () => {
   const { settings, staff, currentStaff } = useStore();
   const t = useT();
   const isOwner = currentStaff?.role === 'OWNER';
-  const [activeTab, setActiveTab] = useState<Tab>('SHOP');
+  // ?tab=UPI opens that tab (the billing counter's 'Add them in Settings' link).
+  const [activeTab, setActiveTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'UPI' ? 'UPI' : 'SHOP'));
 
   const [taxThreshold, setTaxThreshold] = useState(String(settings.taxThreshold));
   const [taxRateLow, setTaxRateLow] = useState(String(settings.taxRateLow));
@@ -166,6 +168,7 @@ export const SettingsPage: React.FC = () => {
   const tabs = [
     { id: 'SHOP', label: t('Shop details') },
     { id: 'TAX', label: t('GST') },
+    { id: 'UPI', label: t('UPI') },
     { id: 'PRINTER', label: t('Printer') },
     { id: 'CUSTOMERS', label: t('Customers') },
     { id: 'STAFF', label: t('Staff') },
@@ -301,6 +304,8 @@ export const SettingsPage: React.FC = () => {
               </div>
             </form>
           )}
+
+          {activeTab === 'UPI' && <UpiSettings />}
 
           {activeTab === 'CUSTOMERS' && <VipSettings />}
 
