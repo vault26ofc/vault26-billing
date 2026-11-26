@@ -96,3 +96,23 @@ export function billQrSvg(b: BillQrInput, sizePx: number): string {
   }
   return '';
 }
+
+// Any short text as a QR (the UPI pay link on the billing counter).
+export function textQrSvg(text: string, sizePx: number): string {
+  try {
+    const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
+    if (qr.version > 20) return '';
+    const n = qr.modules.size;
+    const quiet = 2;
+    let path = '';
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (qr.modules.get(x, y)) path += `M${x + quiet},${y + quiet}h1v1h-1z`;
+      }
+    }
+    const dim = n + quiet * 2;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${path}" fill="#000000"/></svg>`;
+  } catch {
+    return '';
+  }
+}

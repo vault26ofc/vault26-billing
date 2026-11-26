@@ -25,6 +25,7 @@ interface PaymentSplitLike {
   amount: number;
   tendered?: number;
   change?: number;
+  upiAccount?: string;
 }
 
 export interface StoreCategory {
@@ -245,6 +246,7 @@ export const store = {
       amount: p.amount,
       tendered: p.tendered ?? null,
       changeAmount: p.change ?? null,
+      upiAccount: p.upiAccount ?? null,
     }));
 
     // orderData.discount is the total saving (item + bill); the database nets
