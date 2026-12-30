@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { paymentWord } from '../../utils/paymentWords';
 import { splitCgstSgst, formatRate } from '../../utils/tax';
 import { Order } from '../../types';
+import { printPage } from '../../utils/receiptPrinter';
 
 type Range = 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'PICK_MONTH' | 'CUSTOM';
 type Channel = 'ALL' | 'OFFLINE' | 'ONLINE';
@@ -169,7 +170,7 @@ export const SalesAuditPage: React.FC = () => {
           <h1 className="font-display text-3xl sm:text-4xl">{t('Check sales')}</h1>
           <p className="text-base text-v26-muted mt-1">{t('Shop and website sales side by side, and the money count for the shop.')}</p>
         </div>
-        <Button variant="primary" icon={<Printer size={18} />} onClick={() => window.print()}>
+        <Button variant="primary" icon={<Printer size={18} />} onClick={printPage}>
           {t('Print sales report')}
         </Button>
       </div>

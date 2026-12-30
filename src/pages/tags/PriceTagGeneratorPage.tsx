@@ -10,6 +10,7 @@ import { TagFormat, Product } from '../../types';
 import { Printer, Plus, Trash2 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { ONE_SIZE } from '../../utils/singleItem';
+import { printPage } from '../../utils/receiptPrinter';
 
 interface TagVariantItem {
   id: string;
@@ -233,7 +234,7 @@ export const PriceTagGeneratorPage: React.FC = () => {
           <h1 className="font-display text-3xl sm:text-4xl">{t('Price tags')}</h1>
           <p className="text-base text-v26-muted mt-1">{t('Choose a product, check the sizes, print.')}</p>
         </div>
-        <Button variant="accent" size="lg" icon={<Printer size={22} />} onClick={() => window.print()} disabled={totalTags === 0}>
+        <Button variant="accent" size="lg" icon={<Printer size={22} />} onClick={printPage} disabled={totalTags === 0}>
           {t('Print {n} tags', { n: totalTags })}
         </Button>
       </div>
@@ -358,7 +359,7 @@ export const PriceTagGeneratorPage: React.FC = () => {
             <div className="bg-v26-soft p-6 flex items-center justify-center min-h-[420px] overflow-hidden">
               {preview ? renderTag(preview, false) : null}
             </div>
-            <Button variant="accent" fullWidth size="lg" icon={<Printer size={22} />} onClick={() => window.print()} disabled={totalTags === 0}>
+            <Button variant="accent" fullWidth size="lg" icon={<Printer size={22} />} onClick={printPage} disabled={totalTags === 0}>
               {t('Print {n} tags', { n: totalTags })}
             </Button>
           </div>

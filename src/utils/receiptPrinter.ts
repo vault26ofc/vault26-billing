@@ -132,85 +132,131 @@ function getBillQrHtml(data: PrintableReceiptData, sizePx: number): string {
   `;
 }
 
+let clearLastBill = () => {};
+
+/** Prints the screen itself (reports, price tags), not the last bill. */
+export function printPage(): void {
+  clearLastBill();
+  window.print();
+}
+
+/**
+ * Prints a bill document from the page itself. An iPad does not wait inside
+ * print(): it draws the paper while its print sheet is open, so a hidden frame
+ * removed on a timer came out blank. The bill stays until the next print.
+ * shortcut: the browser's own Print menu repeats the last bill until then,
+ * clear it on page change if staff use that menu.
+ */
+function printDocument(html: string, pageCss: (heightMm: number) => string): Promise<boolean> {
+  clearLastBill();
+  const bill = new DOMParser().parseFromString(html, 'text/html');
+  const billTitle = bill.title;
+  const host = document.createElement('div');
+  host.id = 'print-bill';
+  host.setAttribute('aria-hidden', 'true');
+  // A shadow root keeps the bill's styles and the app's styles apart.
+  host.attachShadow({ mode: 'open' }).append(document.adoptNode(bill.documentElement));
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #print-bill { all: initial; display: block; }
+    @media screen { #print-bill { position: fixed; top: 0; left: -10000px; } }
+    @media print {
+      html, body { height: auto !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+      body > *:not(#print-bill) { display: none !important; }
+    }
+  `;
+  document.head.appendChild(style);
+  document.body.appendChild(host);
+  // @page only works in the main document, not inside the shadow root.
+  const heightMm = Math.ceil((host.offsetHeight * 25.4) / 96) + 2;
+  style.textContent += `@page { ${pageCss(heightMm)} }`;
+
+  // The title is the file name when the bill is saved as a PDF.
+  const appTitle = document.title;
+  document.title = billTitle;
+  const restoreTitle = () => {
+    document.title = appTitle;
+  };
+  window.addEventListener('afterprint', restoreTitle, { once: true });
+
+  clearLastBill = () => {
+    window.removeEventListener('afterprint', restoreTitle);
+    restoreTitle();
+    host.remove();
+    style.remove();
+    clearLastBill = () => {};
+  };
+
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      try {
+        window.print();
+        resolve(true);
+      } catch (err) {
+        console.error('Print error:', err);
+        resolve(false);
+      }
+    }, 250);
+  });
+}
+
 /**
  * 1. 80mm THERMAL RECEIPT PRINTER ENGINE
  * For standard 80 mm thermal roll bill printers.
  * Also renders cleanly when printed or saved as PDF without any dashed boxes or color fringing.
  */
 export function printThermalReceipt(data: PrintableReceiptData): Promise<boolean> {
-  return new Promise((resolve) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
+  const itemsHtml = data.items
+    .map(
+      (item) => `
+      <div class="item-row">
+        <div class="item-info">
+          <div class="item-name">${esc(item.name)}</div>
+          <div class="item-meta">${variantLabel(item.size, item.color) ? esc(variantLabel(item.size, item.color)) + ' ' : ''}× ${item.quantity} @ ${formatINR(item.unitPrice)}</div>
+        </div>
+        <div class="item-total">${formatINR(item.total)}</div>
+      </div>
+    `
+    )
+    .join('');
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      document.body.removeChild(iframe);
-      resolve(false);
-      return;
-    }
-
-    const itemsHtml = data.items
-      .map(
-        (item) => `
-        <div class="item-row">
-          <div class="item-info">
-            <div class="item-name">${esc(item.name)}</div>
-            <div class="item-meta">${variantLabel(item.size, item.color) ? esc(variantLabel(item.size, item.color)) + ' ' : ''}× ${item.quantity} @ ${formatINR(item.unitPrice)}</div>
-          </div>
-          <div class="item-total">${formatINR(item.total)}</div>
+  const tenderHtml =
+    data.paymentSplits && data.paymentSplits.length > 0
+      ? data.paymentSplits
+          .map(
+            (s) => `
+        <div class="flex justify-between meta-line">
+          <span class="label">${methodWord(s.method)}:</span>
+          <span class="font-bold">${formatINR(s.amount)}</span>
         </div>
       `
-      )
-      .join('');
-
-    const tenderHtml =
-      data.paymentSplits && data.paymentSplits.length > 0
-        ? data.paymentSplits
-            .map(
-              (s) => `
-          <div class="flex justify-between meta-line">
-            <span class="label">${methodWord(s.method)}:</span>
-            <span class="font-bold">${formatINR(s.amount)}</span>
-          </div>
-        `
-            )
-            .join('')
-        : `
-          <div class="flex justify-between meta-line">
-            <span class="label">${methodWord(data.paymentMethod)}:</span>
-            <span class="font-bold">${formatINR(data.grandTotal)}</span>
-          </div>
-        `;
-
-    const changeHtml =
-      data.changeAmount && data.changeAmount > 0
-        ? `
-        <div class="flex justify-between meta-line" style="font-weight: 700; margin-top: 3px;">
-          <span class="label">CHANGE GIVEN:</span>
-          <span class="font-bold">${formatINR(data.changeAmount)}</span>
+          )
+          .join('')
+      : `
+        <div class="flex justify-between meta-line">
+          <span class="label">${methodWord(data.paymentMethod)}:</span>
+          <span class="font-bold">${formatINR(data.grandTotal)}</span>
         </div>
-      `
-        : '';
+      `;
 
-    doc.open();
-    doc.write(`
+  const changeHtml =
+    data.changeAmount && data.changeAmount > 0
+      ? `
+      <div class="flex justify-between meta-line" style="font-weight: 700; margin-top: 3px;">
+        <span class="label">CHANGE GIVEN:</span>
+        <span class="font-bold">${formatINR(data.changeAmount)}</span>
+      </div>
+    `
+      : '';
+
+  return printDocument(`
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
           <title>Receipt - ${data.orderNumber}</title>
           <style>
-            @page {
-              size: 80mm auto;
-              margin: 0;
-            }
             * {
               box-sizing: border-box;
               margin: 0;
@@ -461,28 +507,7 @@ export function printThermalReceipt(data: PrintableReceiptData): Promise<boolean
           </div>
         </body>
       </html>
-    `);
-    doc.close();
-
-    // Trigger print
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        resolve(true);
-      } catch (err) {
-        console.error('Iframe print error:', err);
-        window.print();
-        resolve(true);
-      } finally {
-        setTimeout(() => {
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe);
-          }
-        }, 3000);
-      }
-    }, 250);
-  });
+  `, (heightMm) => `size: 80mm ${heightMm}mm; margin: 0;`);
 }
 
 /**
@@ -492,60 +517,37 @@ export function printThermalReceipt(data: PrintableReceiptData): Promise<boolean
  * products carry no HSN code, and printing a made-up one would be wrong.
  */
 export function printTaxInvoice(data: PrintableReceiptData): Promise<boolean> {
-  return new Promise((resolve) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
+  const itemsRows = data.items
+    .map(
+      (item, index) => `
+      <tr style="border-bottom: 1px solid #E5E5E7;">
+        <td style="padding: 10px 8px; font-weight: 600; color: #0A0A0A;">
+          ${index + 1}. ${esc(item.name)}
+        </td>
+        <td style="padding: 10px 8px; font-size: 11px; color: #555555;">
+          ${esc(variantLabel(item.size, item.color)) || '—'}
+        </td>
+        <td style="padding: 10px 8px; text-align: center; font-weight: 600;">
+          ${item.quantity}
+        </td>
+        <td style="padding: 10px 8px; text-align: right; color: #444444;">
+          ${formatINR(item.unitPrice)}
+        </td>
+        <td style="padding: 10px 8px; text-align: right; font-weight: 700; color: #0A0A0A;">
+          ${formatINR(item.total)}
+        </td>
+      </tr>
+    `
+    )
+    .join('');
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      document.body.removeChild(iframe);
-      resolve(false);
-      return;
-    }
-
-    const itemsRows = data.items
-      .map(
-        (item, index) => `
-        <tr style="border-bottom: 1px solid #E5E5E7;">
-          <td style="padding: 10px 8px; font-weight: 600; color: #0A0A0A;">
-            ${index + 1}. ${esc(item.name)}
-          </td>
-          <td style="padding: 10px 8px; font-size: 11px; color: #555555;">
-            ${esc(variantLabel(item.size, item.color)) || '—'}
-          </td>
-          <td style="padding: 10px 8px; text-align: center; font-weight: 600;">
-            ${item.quantity}
-          </td>
-          <td style="padding: 10px 8px; text-align: right; color: #444444;">
-            ${formatINR(item.unitPrice)}
-          </td>
-          <td style="padding: 10px 8px; text-align: right; font-weight: 700; color: #0A0A0A;">
-            ${formatINR(item.total)}
-          </td>
-        </tr>
-      `
-      )
-      .join('');
-
-    doc.open();
-    doc.write(`
+  return printDocument(`
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
           <title>Tax Invoice - ${data.orderNumber}</title>
           <style>
-            @page {
-              size: A4 portrait;
-              margin: 14mm 16mm;
-            }
             * {
               box-sizing: border-box;
               margin: 0;
@@ -835,26 +837,5 @@ export function printTaxInvoice(data: PrintableReceiptData): Promise<boolean> {
           </div>
         </body>
       </html>
-    `);
-    doc.close();
-
-    // Trigger print
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        resolve(true);
-      } catch (err) {
-        console.error('Iframe print error:', err);
-        window.print();
-        resolve(true);
-      } finally {
-        setTimeout(() => {
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe);
-          }
-        }, 3000);
-      }
-    }, 250);
-  });
+  `, () => 'size: A4 portrait; margin: 14mm 16mm;');
 }
